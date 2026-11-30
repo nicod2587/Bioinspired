@@ -1,12 +1,14 @@
-results, 27 nov. everything here is from the current code on main, so use these numbers for the slides
+results, 28 nov. everything here is from the current code on main, so use these numbers for the slides
 all runs: 500 m cells (100x100), 5 min steps, wind 8 m/s, density on, P0 0.04, wind C1 0.15 / C2 0.2
-"hours to town" = first time any town cell catches fire. 168 h (a week) = gave up, never got there
+every number is the mean of 10 runs (seeds 0-9), the same 10 for every experiment
+"hours to town" = first time any town cell catches fire. 168 h (a week) = gave up, never got there,
+and it goes into the mean as 168
 each csv has one row per run so you can make your own charts / tables for the appendix
 
 Q1 - power plant vs incinerator, north wind      (py experiments.py)
   wind_sweep.csv / .png   10 runs per direction, both ignitions
   north wind: incinerator 28.2 +- 1.3 h, power plant 38.8 +- 3.0 h (mean)
-  the 30 run medians on nico's slide (27.7 / 37.3 h) are the "none" rows in forest_extension.csv
+  same as the "none" rows in water_tactics.csv and forest_extension.csv (same seeds)
   so the incinerator gets there about 10 h (a quarter) sooner
 
 Q2 - wind direction sweep, incinerator              (same files as Q1)
@@ -32,32 +34,45 @@ wind speed                                         (py experiments.py 10 <speed>
   at 15 m/s the power plant fire only reaches the town with N or NW wind
 
 Q3 - water drop, 50 cells = 12.5 km2               (py water_drop.py)
-  water_tactics.csv / .png   incinerator fire, north wind, 30 runs each
+  water_tactics.csv / .png   incinerator fire, north wind, 10 runs each
   planes drop 2 cells an hour from hour 1. wet 1 h then damp 23 h, a fire next to it dries it faster
-    tactic                         median h   change
-    no drop                        27.7
-    early attack (near incinerator) 28.0      +0.3
-    ring round the town            28.7       +1.0
-    follow the head of the fire    30.7       +3.0  (2/30 runs never reached the town, very spread out)
-    line from forest to lake       32.1       +4.4
-  "ring dropped last" (36.8 h) and "canyon plugs then ring" (37.8 h) on nico's slide were
-  separate runs, they're not in the csv
+  the plans are in firemodel/water.py PLANS
+    tactic                              mean h   change
+    no drop                             28.2
+    ring round the town (dropped first) 29.0     +0.8
+    early attack (near incinerator)     30.4     +2.2   (one run put the fire out early, 50 h)
+    line from forest to lake            33.2     +5.0
+    ring dropped last                   36.7     +8.5   (planes wait 13 h, then the ring)
+    canyon plugs, then ring last        38.3     +10.1
+    plug the east strip + town ring     39.8     +11.6
+    plug the east strip + gap line      42.8     +14.6  best
+    follow the head of the fire         63.2            (2/10 never reached the town, one took 85 h,
+                                                         the other 7 were 27-32 h. not on the slide)
+  best plan: row 21 from the east edge to col 86 (plugs the strip next to the north-east forest
+  by hour 7), then row 64 from the lake (col 74) to col 39, lake end first. 2 drags in the editor
+  the chart shows the change from the unrounded means, so it can be 0.1 off the table above
   water_drop_scan_instant.png / water_scan_instant.npy - every position of a line and a square,
   OLD: all water dropped at once at the start, before the planes/drying were added. only use as background
 
 Q4 - extra dense forest, 100 cells = 25 km2        (py forest_extension.py, py forest_extension.py wind)
-  forest_extension.csv / .png   north wind, 30 runs each, both ignitions
+  forest_extension.csv / .png   north wind, 10 runs each, both ignitions
     layout             power plant      incinerator
-    none               37.3             27.7
-    west gap           44.2 (+6.9)      27.7 (+0.0)
-    split              40.6 (+3.3)      28.5 (+0.8)
-    corridor           37.5 (+0.2)      29.8 (+2.1)
-    town shield        37.3 (+0.0)      28.0 (+0.3)
-    north-east block   37.3 (+0.0)      28.0 (+0.3)
-    top strip          37.3 (+0.0)      27.7 (+0.0)
-  forest_extension_wind.csv - none / west gap / corridor / split for all 8 wind directions, 10 runs, medians
-  forest only slows the fire down, it doesn't stop it. the split and ring rows on nico's slide
-  (42.0 / 44.0 h) were painted in the gui, slightly different shape to the split here
+    none               38.8             28.2
+    west gap           44.6 (+5.8)      28.2 (+0.0)
+    corridor           38.8 (+0.0)      30.4 (+2.2)
+    split              40.5 (+1.7)      29.2 (+1.0)
+    west strip         47.5 (+8.7)      28.2 (+0.0)    10x10 block under the top bar, west edge
+    east strip         38.8 (+0.0)      34.2 (+6.0)    10x10 block next to the north-east forest
+    town ring          46.5 (+7.7)      31.0 (+2.8)    arm down to the town, ring thicker on the north
+    firebreaks         68.4 (+29.6)     69.6 (+41.4)   forest round both ignition points (1/10
+                                                       incinerator runs never got there, counted as 168)
+    town shield        38.8 (+0.0)      28.3 (+0.1)
+    north-east block   38.8 (+0.0)      28.2 (+0.0)
+    top strip          38.8 (+0.0)      28.2 (+0.0)
+  forest_extension_wind.csv - none / west gap / corridor / split for all 8 wind directions, 10 runs, means
+  forest only slows the fire down, it doesn't stop it. a block only helps where it closes a gap the
+  fire has to use. firebreaks work because the fire starts inside forest, which catches at a quarter
+  of the chaparral rate, but it's sensitive to the exact shape
 
 old/
   wind sweeps from 18 nov (10 m/s, 0, 5, 15 m/s) and water tactics from 26 nov (water from hour 2).
@@ -65,6 +80,9 @@ old/
   the up to date 0 / 5 / 15 m/s ones are in results/ (see wind speed above)
 
 gifs/        wind sweep for both ignitions (8 directions at once), water drop runs
+             water_10runs.gif = no drop / plug + town ring / plug + gap line (seed 4)
+             forest_10runs_power_plant.gif (seed 0) / _incinerator.gif (seed 7) = no extra forest / town ring / firebreaks
+             each uses the run out of the 10 closest to the means. no titles, add names on the slide
 slide_images/ formula pictures, rule grids and close ups used on our slides
 nico_results_slides.pptx  nico's results slides (Q1-Q4), copy anything into the deck
 
@@ -74,4 +92,4 @@ appendix ideas, free to take one:
 - wind constants / fire shape, see shape_tests/notes.txt
 - forest p_veg 0.2 / 0.25 / 0.35, also in shape_tests/notes.txt
 - full Q4 wind direction table from forest_extension_wind.csv
-- spread of the runs (box plots from the csvs) instead of just medians
+- spread of the runs (box plots from the csvs) instead of just means

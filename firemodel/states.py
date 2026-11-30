@@ -49,8 +49,3 @@ def is_unburnt(grid):
 
 def is_burning(grid):
     return (grid >= CATCHING) & (grid <= EMBERS)
-
-
-def has_caught(grid):
-    # burning, burnt or put out, not the text, wet or damp states
-    return ((grid >= CATCHING) & (grid <= CANYON_BURNT)) | (grid == EXTINGUISHED)

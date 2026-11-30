@@ -19,9 +19,9 @@ import capyle.utils as utils
 
 from firemodel import settings
 # apply the gui's settings panel before the rest of the model reads settings
-if __name__ == '__main__' and len(sys.argv) > 1:
+if len(sys.argv) > 1:
     settings.override(getattr(utils.load(sys.argv[1]), 'settings', {}))
-from firemodel import terrain_map, states, burn, heat, spread, wind, density, label, water, forest
+from firemodel import terrain_map, states, burn, heat, spread, density, label, water, forest
 
 
 GRID_DIMS = terrain_map.GRID_DIMS
@@ -41,7 +41,7 @@ class StopAtTown(Grid2D):
         for i in range(num_generations):
             self.step()
             timeline[i + 1] = np.copy(self.grid)
-            if settings.STOP_AT_VILLAGE and states.has_caught(self.grid[TOWN]).any():
+            if settings.STOP_AT_VILLAGE and states.is_burning(self.grid[TOWN]).any():
                 self.reached_at = i + 1
                 break
             # copied from capyle, only updates the progress bar every 10 steps
@@ -52,9 +52,8 @@ class StopAtTown(Grid2D):
 
 
 def transition_func(grid, neighbourstates, neighbourcounts, cells):
-    grid = water.update(grid, neighbourstates, cells)
-    catches_fire = spread.catches_fire(grid, neighbourstates,
-                                       cells['p_burn'], cells['directions'])
+    grid = water.update(grid, neighbourcounts, cells)
+    catches_fire = spread.catches_fire(grid, neighbourstates, cells['p_burn'])
     burning = states.is_burning(grid)
     cells['fuel'][burning] -= 1
     heat.update(grid, burning, cells['fuel'], cells['fuel_start'])
@@ -87,12 +86,9 @@ def setup(args):
         drawn = np.asarray(painted) == states.WET
     terrain = terrain_map.make_map()
     if settings.FOREST_EXTENSION and painted is not None and np.shape(painted) == GRID_DIMS:
-        # forest painted in the editor, only the first 100 painted are used and
-        # bits that don't join onto the existing forest are removed
+        # forest painted in the editor, up to 100 cells that join onto the existing forest
         new_forest = (np.asarray(painted) == terrain_map.DRAW_FOREST) & (terrain != terrain_map.FOREST)
-        order = [(int(r), int(c)) for r, c in getattr(config, 'paint_order', [])]
-        # no order saved (e.g. a drawing from before) = keep the cells nearest the forest
-        terrain, note = forest.extend(terrain, new_forest, order or None)
+        terrain, note = forest.extend(terrain, new_forest)
         if note:
             print(note)
     initial_grid = terrain_map.draw_states(terrain)
@@ -115,37 +111,27 @@ def main():
     # Open the config object
     config = setup(sys.argv[1:])
     noise_map = density.generate_noise_map(config.grid_dims)
-    # the map with any extra forest from setup
-    # main() runs separately from setup(), so the extra forest is read back
-    # from the initial grid setup() made
+    # the map with any extra forest that setup() put in the initial grid
     terrain = terrain_map.make_map()
     terrain[config.initial_grid == terrain_map.DRAW_FOREST] = terrain_map.FOREST
     cells = burn.make_cells(noise_map, terrain)
     drawn = config.initial_grid == states.WET
-    plan = None
     if settings.WATER_DROP and not drawn.any():
         print('water drop is on but no water was painted, so none is dropped')
     if settings.WATER_DROP and drawn.any():
-        # painted water: dropped a few cells an hour in the order they were painted
+        # painted water is dropped in the order it was painted, not on lakes
         usable = drawn & (terrain != terrain_map.LAKE)
-        # a cell painted again later moves to its latest place in the order,
-        # painted cells with no order (older drawings) go last, nearest the fire first
-        # dict keeps only the last time each cell was painted, then sort by that
-        painted_at = {(int(r), int(c)): i for i, (r, c) in enumerate(getattr(config, 'paint_order', []))}
-        plan = sorted((rc for rc in painted_at if usable[rc]), key=painted_at.get)
-        plan += [rc for rc in water.plan_from_mask(usable, IGNITION) if rc not in painted_at]
+        plan = []
+        for cell in getattr(config, 'paint_order', []):
+            if usable[cell] and cell not in plan:
+                plan.append(cell)
         if len(plan) > water.MAX_CELLS:
             print('painted %d water cells, only the first %d painted are used'
                   % (len(plan), water.MAX_CELLS))
             plan = plan[:water.MAX_CELLS]
-    if plan is not None:
         water.add_to_cells(cells, plan, terrain)
     # the painted cells only mark the plan, the run starts from the plain map
-    config.initial_grid = np.where(drawn, terrain_map.draw_states(terrain), config.initial_grid)
-    # bearing of each neighbour, capyle order is NW N NE W E SW S SE
-    cells['directions'] = [
-        315, 0, 45, 270, 90, 225, 180, 135
-    ]
+    config.initial_grid[drawn] = terrain_map.draw_states(terrain)[drawn]
 
     # Create grid object
     grid = StopAtTown(config, (transition_func, cells))

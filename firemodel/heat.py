@@ -11,26 +11,34 @@ CATCH_STEPS = 1
 FLAME_STEPS = 60 // MINUTES_PER_STEP
 EMBERS_AT = 0.5
 
-# heat multiplies p_burn. our own guesses for now
-HEAT_OF_STATE = np.zeros(states.NUM_STATES)
-HEAT_OF_STATE[states.CATCHING] = 0.3
-HEAT_OF_STATE[states.FLAMING] = 1
-HEAT_OF_STATE[states.SMOULDERING] = 0.05
-HEAT_OF_STATE[states.EMBERS] = 0.01
+# heat of each stage, multiplies p_burn. our own guesses for now
+CATCHING_HEAT = 0.3
+FLAMING_HEAT = 1
+SMOULDERING_HEAT = 0.05
+EMBERS_HEAT = 0.01
 
 
 def heat_of(state_grid):
-    # looks up the heat of every cell at once: the state number is used as the
-    # index into HEAT_OF_STATE, so a flaming cell gets 1, chaparral gets 0 etc.
-    # capyle gives -100 for neighbours off the edge of the grid, clip turns
-    # that into 0 so they count as unburnt (no heat)
-    return HEAT_OF_STATE[np.clip(state_grid, 0, None).astype(int)]
+    # unburnt cells give no heat
+    heat = np.zeros(state_grid.shape)
+    heat[state_grid == states.CATCHING] = CATCHING_HEAT
+    heat[state_grid == states.FLAMING] = FLAMING_HEAT
+    heat[state_grid == states.SMOULDERING] = SMOULDERING_HEAT
+    heat[state_grid == states.EMBERS] = EMBERS_HEAT
+    return heat
+
+
+def neighbour_heat(neighbourcounts):
+    # total heat of the 8 neighbours
+    return (CATCHING_HEAT * neighbourcounts[states.CATCHING]
+            + FLAMING_HEAT * neighbourcounts[states.FLAMING]
+            + SMOULDERING_HEAT * neighbourcounts[states.SMOULDERING]
+            + EMBERS_HEAT * neighbourcounts[states.EMBERS])
 
 
 def update(grid, burning, fuel, fuel_start):
     # moves burning cells to the next stage based on how long they've burnt
     steps_burnt = fuel_start - fuel
-    # fraction of the fuel used, max(.., 1) just avoids dividing by 0 on lakes
     used = steps_burnt / np.maximum(fuel_start, 1)
     flame_over = steps_burnt >= CATCH_STEPS + FLAME_STEPS
     grid[burning & (steps_burnt >= CATCH_STEPS)] = states.FLAMING

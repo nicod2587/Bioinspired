@@ -1,6 +1,5 @@
 """Wind multiplier for each neighbour direction, from Alexandridis et al. (2008)"""
 
-import numpy as np
 import math
 
 from .settings import WIND_SPEED, WIND_FROM_DEG

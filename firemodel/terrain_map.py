@@ -1,4 +1,4 @@
-"""Map from figure 1 of the brief. Run this file to save a picture of it."""
+"""Map from figure 1 of the brief."""
 
 import numpy as np
 
@@ -79,22 +79,3 @@ def draw_states(terrain):
     draw[terrain == LAKE] = DRAW_LAKE
     draw[town_mask()] = DRAW_TOWN
     return draw
-
-
-if __name__ == "__main__":
-    import os
-    import matplotlib
-    matplotlib.use('Agg')
-    import matplotlib.pyplot as plt
-
-    image = np.array(DRAW_COLOURS)[draw_states(make_map())]
-    fig, ax = plt.subplots(figsize=(9, 9))
-    ax.imshow(image, extent=(0, MAP_KM, 0, MAP_KM), interpolation='none')
-    ax.set_xlabel('km east')
-    ax.set_ylabel('km north')
-    ax.set_title('Terrain map, {:g} m cells ({} x {})'.format(
-        CELL_KM * 1000, *GRID_DIMS))
-    project_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    out = os.path.join(project_dir, 'screenshots', 'terrain_map.png')
-    fig.savefig(out, dpi=150, bbox_inches='tight')
-    print('saved', out)

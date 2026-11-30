@@ -23,9 +23,8 @@ def make_cells(density_noise_map, terrain=None):
     # terrain can be passed in when the map has been changed (extra forest)
     if terrain is None:
         terrain = terrain_map.make_map()
-    p_burn = np.clip(P0 * (P_VEG[terrain]) * density_noise_map, 0, 1)
-    # based on values from the paper
-    fuel = BURN_TIME[terrain].copy() * density_noise_map
+    p_burn = np.clip(P0 * P_VEG[terrain] * density_noise_map, 0, 1)
+    fuel = BURN_TIME[terrain] * density_noise_map
     return {'p_burn': p_burn,
             'fuel': fuel,
             'fuel_start': fuel.copy(),

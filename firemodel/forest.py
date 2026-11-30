@@ -1,8 +1,8 @@
 """Extra dense forest (Q4). 25 km2 of new forest = 100 cells at 0.5 km.
 
 New forest can only go on chaparral and has to join onto the existing forest,
-either directly or through other new forest. Only the first 100 cells painted
-are used, then any of those that don't connect are removed.
+either directly or through other new forest. If more than 100 cells are
+painted, the ones nearest the existing forest are kept.
 """
 
 import numpy as np
@@ -24,19 +24,9 @@ def grow(mask):
     return out
 
 
-def extend(terrain, painted, order=None):
-    # returns the new terrain and a short note about what was removed.
-    # order = the cells in the order they were painted, if we have it
+def extend(terrain, painted):
+    # returns the new terrain and a short note about what was removed
     allowed = painted & (terrain == terrain_map.CHAPARRAL) & ~terrain_map.town_mask()
-    if order is not None:
-        # dict.fromkeys drops repeats but keeps the first time each was painted,
-        # cells with no order (an older drawing) go after
-        first = [rc for rc in dict.fromkeys(order) if allowed[rc]]
-        seen = set(first)
-        first += [rc for rc in zip(*np.where(allowed)) if rc not in seen]
-        allowed = np.zeros_like(allowed)
-        for rc in first[:MAX_CELLS]:
-            allowed[rc] = True
     reached = terrain == terrain_map.FOREST
     kept = np.zeros_like(allowed)
     # add new forest ring by ring outwards from the existing forest
@@ -45,8 +35,9 @@ def extend(terrain, painted, order=None):
         if not ring.any():
             break
         rows, cols = np.where(ring)
-        for r, c in list(zip(rows, cols))[:MAX_CELLS - kept.sum()]:
-            kept[r, c] = True
+        for r, c in zip(rows, cols):
+            if kept.sum() < MAX_CELLS:
+                kept[r, c] = True
         reached = reached | kept
     new_terrain = terrain.copy()
     new_terrain[kept] = terrain_map.FOREST

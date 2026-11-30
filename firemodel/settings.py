@@ -19,6 +19,21 @@ WIND_FROM_DEG = 0      # direction it blows from, 0 = N, 90 = E
 # patchy vegetation density from a noise map, False = same density everywhere
 DENSITY = True
 
+# stop the run when the fire reaches the village and show the time on the map
+STOP_AT_VILLAGE = True
+
+# water drop on/off. paint up to 50 cells with state 13 (light blue) in the
+# initial grid editor before each run, they're dropped in the order painted
+WATER_DROP = True
+
+# hour the first water is dropped, then WATER_CELLS_PER_HOUR cells an hour until all 50 are used
+WATER_START_HOUR = 1
+WATER_CELLS_PER_HOUR = 2
+
+# extra dense forest on/off. paint up to 100 cells with state 1 (forest) in the
+# initial grid editor, it has to join onto the existing forest
+FOREST_EXTENSION = True
+
 # shown in the gui's settings panel, NUM_GENERATIONS is the gui's generations box
 EDITABLE = ['IGNITION', 'WIND_SPEED', 'WIND_FROM_DEG', 'DENSITY',
             'STOP_AT_VILLAGE', 'WATER_DROP', 'WATER_START_HOUR',
@@ -35,18 +50,3 @@ def override(values):
     for name, value in values.items():
         if name in EDITABLE:
             globals()[name] = value
-
-# stop the run when the fire reaches the village and show the time on the map
-STOP_AT_VILLAGE = True
-
-# water drop on/off. paint up to 50 cells with state 13 (light blue) in the
-# initial grid editor before each run, they're dropped in the order painted
-WATER_DROP = True
-
-# hour the first water is dropped, then WATER_CELLS_PER_HOUR cells an hour until all 50 are used
-WATER_START_HOUR = 1
-WATER_CELLS_PER_HOUR = 2
-
-# extra dense forest on/off. paint up to 100 cells with state 1 (forest) in the
-# initial grid editor, it has to join onto the existing forest
-FOREST_EXTENSION = True
