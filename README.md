@@ -48,7 +48,7 @@ Cell size and step length are only in `settings.py`, because we calibrated the f
 Tick "Custom" under Initial grid and click Edit. The editor opens on the map. Pick a state on the left, click cells to paint them, then click "Save and close".
 
 - **Water (Q3):** state 13, light blue, up to 50 cells (12.5 km²). The planes drop them in the order you painted them, starting at the water start hour. A wet cell can't burn until it dries out: it stays wet for an hour, then damp for 23 hours, and dries quicker next to the fire. Water on a burning cell puts it out for good. Water painted on a lake is ignored.
-- **Forest (Q4):** state 1, dark green, up to 100 cells (25 km²). New forest can only go on chaparral and has to join onto the existing forest, so cells that don't join are dropped. If you paint more than 100, the ones nearest the old forest are kept.
+- **Forest (Q4):** state 1, dark green, up to 100 cells (25 km²). New forest can only go on chaparral (not the town) and has to join onto the existing forest, so cells that don't join are dropped. If you paint more than 100, the ones nearest the old forest are kept.
 
 Don't paint over the ignition cell (top left for the power plant, top right for the incinerator). The paint replaces the fire, so nothing burns. Also leave "Background state" alone, because changing it fills the whole grid with that state.
 
@@ -71,11 +71,11 @@ Every step, each burning neighbour gets its own chance to light a cell:
 p = p_burn x heat x wind
 ```
 
-- **p_burn** = P0 x vegetation x density, based on Freire & DaCamara (2019). P0 is 0.04. The vegetation factor is 1 for chaparral, 0.25 for dense forest, 25 for canyon scrub (so p_burn is 1) and 0 for lakes.
+- **p_burn** = P0 x vegetation x density, based on Freire & DaCamara (2019). P0 is 0.04. The vegetation factor is 1 for chaparral, 0.25 for dense forest, 25 for canyon scrub (so p_burn is 1, or 0.5 to 1 with density on) and 0 for lakes. Density is a noise map between 0.5 and 1.5 with a mean of about 1, or 1 everywhere when it's off.
 - **heat** depends on the neighbour's burn stage: catching 0.3 (first step), flaming 1 (the next hour), then smouldering 0.05, and embers 0.01 once half the fuel has gone.
 - **wind** = exp(V(c1 + c2(cos θ - 1))) from Alexandridis et al. (2008), where V is the wind speed and θ is the angle between the wind and the direction the fire is spreading. We use c1 = 0.15 and c2 = 0.2, because the paper's 0.045 and 0.131 barely changed anything on our grid.
 
-A cell burns for 3 days in chaparral, 10 days in dense forest and 10 hours in canyon scrub, then goes grey.
+A cell burns for 3 days in chaparral, 10 days in dense forest and 10 hours in canyon scrub (times the density), then goes grey.
 
 ## Code
 
@@ -95,6 +95,6 @@ A cell burns for 3 days in chaparral, 10 days in dense forest and 10 hours in ca
 
 We changed these CAPyLE files:
 
-- `capyle/guicomponents/settingsui.py` (new) and `configframe.py`: the settings panel
+- `capyle/guicomponents/settingsui.py` (new), `configframe.py` and `__init__.py`: the settings panel
 - `capyle/guicomponents/initialgridwindow.py`: remembers the order you paint cells in, for the water drop
 - `capyle/display.py` and `capyle/guicomponents/statecolorsui.py`: layout changes so the run button fits on a laptop screen
